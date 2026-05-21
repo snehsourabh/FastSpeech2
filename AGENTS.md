@@ -6,11 +6,21 @@ Repo B is for studying and, later, carefully experimenting with this specific Fa
 
 Repo A is the separate research vault where cleaned research records, session logs, TODOs, paper notes, concept notes, and imported repo-study summaries live.
 
+## Primary purpose
+
+The primary purpose of an AI coding assistant in this repo is code understanding and repo learning.
+
+The secondary purpose is to support carefully scoped future experiments, static checks, tests, and small code changes after explicit user approval.
+
+Default to helping the learner understand this FastSpeech2 implementation deeply enough to answer:
+
+How can linguistic content, speaker identity, and accent characteristics be separated in speech/TTS so accent can be modified while preserving speaker identity and spoken content?
+
 ## Default mode
 
 Default to read-only code study.
 
-Do not modify source code, configs, training scripts, preprocessing scripts, model files, or dependency files unless the user explicitly asks for code changes.
+Do not modify source code, configs, training scripts, preprocessing scripts, model files, dependency files, or generated outputs unless the user explicitly asks for code changes.
 
 The main allowed write location is:
 
@@ -18,13 +28,47 @@ The main allowed write location is:
 
 Create or update Markdown study artifacts there only when requested.
 
-## Main study goal
+## Agent mode guidance
 
-Help the learner understand this FastSpeech2 implementation deeply enough to answer:
+For code understanding, use planning/discussion mode first.
 
-How can linguistic content, speaker identity, and accent characteristics be separated in speech/TTS so accent can be modified while preserving speaker identity and spoken content?
+For code changes, experiments, refactors, or tests:
 
-When studying the repo, keep attention on:
+1. Restate the task.
+2. Identify the files likely involved.
+3. Propose a short implementation or validation plan.
+4. Wait for user approval before editing files or running non-trivial commands.
+
+Do not switch from understanding to implementation unless the user explicitly approves.
+
+## Task shape
+
+Treat each requested agent task like a small GitHub issue.
+
+For each task, define:
+
+- goal
+- files to inspect
+- expected output artifact
+- scope boundary
+- open questions or assumptions
+
+Keep each task scoped to one checkpoint when possible.
+
+Good task scopes:
+
+- map the repository structure
+- trace the training entry point
+- trace the synthesis path
+- explain the variance adaptor
+- identify where pitch and energy are loaded
+- identify where speaker IDs enter the model
+
+Avoid broad tasks such as “explain the whole repo” unless the user explicitly asks.
+
+## Study focus
+
+When studying the repo, focus on:
 
 - PyTorch TTS implementation structure
 - preprocessing and dataset loading
@@ -39,6 +83,33 @@ When studying the repo, keep attention on:
 - vocoder interface
 - where accent information may enter, leak, or be controlled
 
+Always connect repo details back to accent conversion when useful.
+
+## Evidence requirements
+
+Do not make unsupported claims about the repo.
+
+Tie explanations to specific evidence, such as:
+
+- file paths
+- class names
+- function names
+- imports
+- call relationships
+- config keys
+- tensor names
+- command entry points
+
+If something has not been inspected, say so.
+
+If behavior is inferred rather than directly verified, mark it as an inference.
+
+Prefer statements like:
+
+- “This appears to happen in model/fastspeech2.py via the FastSpeech2 class.”
+- “This is not verified yet because the training entry point has not been traced.”
+- “The likely next file to inspect is dataset.py.”
+
 ## Study artifact rules
 
 Use Markdown files under:
@@ -50,8 +121,10 @@ Suggested artifacts include:
 - README.md
 - repo-map.md
 - data-pipeline.md
+- text-processing.md
 - model-architecture.md
 - forward-pass.md
+- variance-adaptor.md
 - training-and-losses.md
 - inference-and-synthesis.md
 - paper-to-code-map.md
@@ -62,15 +135,23 @@ Do not create all artifacts at once. Create only the next useful artifact for th
 
 Each study artifact should be concise, structured, and traceable to actual files/classes/functions in the repo.
 
-When possible, include file paths and symbol names, such as:
+When useful, include these sections:
 
-    model/fastspeech2.py
-    model/modules.py
-    dataset.py
-    train.py
-    synthesize.py
+- Goal
+- Files inspected
+- Entry points
+- Main files/classes/functions
+- Execution flow
+- Important tensors or data structures
+- Module relationships
+- Accent-conversion relevance
+- Open questions
+- Mastery checks
+- Follow-up candidates
 
 Do not copy large source-code blocks into notes. Prefer short references, summaries, and small snippets only when necessary.
+
+At the end of study artifacts, include at most 1–3 follow-up candidates unless the user asks for more.
 
 ## Repo study method
 
@@ -78,7 +159,7 @@ For each codebase section, follow this learning sequence:
 
 1. Map the relevant files.
 2. Explain the execution flow.
-3. Identify the important classes, functions, and tensors.
+3. Identify the important classes, functions, configs, and tensors.
 4. Explain how the section connects to FastSpeech2 concepts.
 5. Explain how the section may matter for accent conversion.
 6. Ask short mastery-check questions.
@@ -130,6 +211,47 @@ After the learner claims they understand a section, ask higher-level implementat
 
 When useful, ask the learner to manually locate a file, class, or function before giving the answer.
 
+## Use-case levels
+
+Use these levels to keep work controlled.
+
+Level 1: read-only code understanding
+
+- inspect files
+- explain structure
+- trace imports and calls
+- answer questions
+- ask mastery checks
+
+Level 2: Markdown study artifacts
+
+- create or update files only under docs/repo-study/
+- summarize findings with file-path evidence
+- keep notes concise and checkpoint-based
+
+Level 3: safe local checks after approval
+
+- run small static checks
+- inspect package metadata
+- run lightweight commands that do not download large assets or create large outputs
+
+Level 4: code edits after approved plan
+
+- make small, targeted code changes
+- preserve existing style
+- suggest the smallest relevant validation step
+
+Level 5: experiments only after explicit approval
+
+- preprocessing
+- training
+- inference
+- generated audio
+- checkpoints
+- CUDA/GPU-dependent runs
+
+Level 5 work should normally happen on the GPU server, not the laptop.
+
 ## Code change rules
 
 Do not edit code unless explicitly asked.
@@ -143,9 +265,27 @@ When code changes are requested:
 - avoid long, over-engineered helper functions
 - preserve the repo’s existing style where reasonable
 - explain what changed and why
-- mention any files that should be reviewed before committing
+- mention files that should be reviewed before committing
 
 Use the simplest readable implementation. Short code is good only when readability is not harmed.
+
+Avoid agent-style overengineering. Do not introduce new frameworks, broad abstractions, large helper layers, or generalized utilities unless the task clearly requires them.
+
+## Validation guidance
+
+When modifying code, suggest the smallest relevant validation step.
+
+Prefer, in order:
+
+1. static inspection
+2. targeted import or syntax check
+3. small unit-style check if available
+4. limited dry run if safe
+5. full run only after user approval
+
+Do not run training, inference, preprocessing, downloads, or GPU jobs without permission.
+
+Do not assume datasets, pretrained weights, or vocoders are available locally.
 
 ## Running commands
 
@@ -156,7 +296,7 @@ Laptop use:
 - code reading
 - Markdown notes
 - Git commits
-- Codex-assisted repo understanding
+- AI-assisted repo understanding
 - small static checks when safe
 
 GPU server use:
@@ -167,8 +307,6 @@ GPU server use:
 - CUDA/GPU-dependent experiments
 - model checkpoints
 - generated audio experiments
-
-Do not assume datasets, pretrained weights, or vocoders are available locally.
 
 ## Git and safety
 
@@ -199,10 +337,20 @@ Prefer staging specific files instead of using:
 
 Use commit messages with a clear type, such as:
 
-    docs: add FastSpeech2 repo study workspace
+    docs: update FastSpeech2 agent study rules
     study: add FastSpeech2 repo map
     exp: record FastSpeech2 smoke test result
     code: adjust FastSpeech2 config handling
+
+## Repo A import rule
+
+Detailed codebase notes belong in this Repo B under:
+
+    docs/repo-study/
+
+Only cleaned, durable summaries should later be imported into Repo A under repo-studies/.
+
+When a study checkpoint is complete, suggest whether an import to Repo A would be useful.
 
 ## Response style
 
